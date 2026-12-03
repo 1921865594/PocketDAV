@@ -1,12 +1,10 @@
-PocketDAV
-
 在 Android 手机上把指定文件夹通过 WebDAV 和 SMB 共享给同一局域网内的 Windows / 手机 / 浏览器 / 播放器访问。
 
-中文 | English
+[中文](#中文) | [English](#english)
 
 ---
 
-中文
+## 中文
 
 项目简介
 
