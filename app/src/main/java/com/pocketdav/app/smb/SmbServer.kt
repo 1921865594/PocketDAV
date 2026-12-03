@@ -1,0 +1,90 @@
+package com.pocketdav.app.smb
+
+import java.io.File
+import java.io.IOException
+import java.net.InetSocketAddress
+import java.net.ServerSocket
+import java.net.Socket
+import java.util.Collections
+import java.util.UUID
+import kotlin.concurrent.thread
+
+data class SmbConfig(
+    val port: Int,
+    val root: File,
+    val readOnly: Boolean,
+    val username: String,
+    val password: String,
+    val shareName: String = DEFAULT_SHARE,
+) {
+    companion object {
+        const val DEFAULT_SHARE = "Phone"
+    }
+}
+
+/** What a client did to a file; reported once per finished operation. */
+data class SmbEvent(val kind: Kind, val path: String, val client: String, val bytesIn: Long = 0, val bytesOut: Long = 0) {
+    enum class Kind { READ, WRITE, DELETE, MKDIR, RENAME }
+}
+
+fun interface SmbListener {
+    fun onEvent(event: SmbEvent)
+}
+
+/**
+ * A small SMB 2.1 file server. Normal mode listens on a configurable high port; Root SMB mode
+ * listens on an automatically allocated high port and redirects external TCP/445 to it.
+ */
+class SmbServer(private val config: SmbConfig, private val listener: SmbListener) {
+
+    private var serverSocket: ServerSocket? = null
+    private val sockets = Collections.synchronizedSet(HashSet<Socket>())
+    internal val guid: UUID = UUID.randomUUID()
+    internal val startTime = System.currentTimeMillis()
+    @Volatile var boundPort: Int = config.port
+        private set
+
+    /** True only while the listening socket is bound and open. */
+    val isListening: Boolean
+        get() = serverSocket?.let { it.isBound && !it.isClosed } == true
+
+    fun start() {
+        val ss = try {
+            ServerSocket().apply {
+                reuseAddress = true
+                bind(InetSocketAddress("0.0.0.0", config.port))
+            }
+        } catch (e: IOException) {
+            throw IOException(if (config.port == 0) "无法分配 SMB 内部端口。" else "SMB 端口 ${config.port} 已被占用，请在设置中更换。", e)
+        }
+        serverSocket = ss
+        boundPort = ss.localPort
+        thread(name = "smb-accept", isDaemon = true) {
+            while (!ss.isClosed) {
+                val socket = try {
+                    ss.accept()
+                } catch (_: IOException) {
+                    break
+                }
+                sockets += socket
+                thread(name = "smb-client", isDaemon = true) {
+                    try {
+                        socket.tcpNoDelay = true
+                        socket.sendBufferSize = 1 shl 20
+                        SmbConnection(socket, config, this, listener).run()
+                    } catch (_: Throwable) {
+                    } finally {
+                        sockets -= socket
+                        runCatching { socket.close() }
+                    }
+                }
+            }
+        }
+    }
+
+    fun stop() {
+        runCatching { serverSocket?.close() }
+        serverSocket = null
+        synchronized(sockets) { sockets.toList() }.forEach { runCatching { it.close() } }
+    }
+}
