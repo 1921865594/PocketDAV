@@ -174,7 +174,12 @@ fun SettingsScreen(
                             portText.toIntOrNull()?.takeIf { it in 1024..65535 }?.let { p -> onUpdate { it.copy(port = p) } }
                         },
                         label = { Text("端口") },
-                        supportingText = { Text(if (portValid) "默认端口：8080" else "请输入 1024–65535 之间的数字") },
+                        supportingText = {
+                            Text(
+                                if (portValid) "默认端口：8080；若被占用会自动切换到可用端口，首页显示实际端口"
+                                else "请输入 1024–65535 之间的数字",
+                            )
+                        },
                         isError = !portValid,
                         singleLine = true,
                         enabled = !locked,

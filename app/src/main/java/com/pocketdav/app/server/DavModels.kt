@@ -9,6 +9,7 @@ data class ServerConfig(
     val requireAuth: Boolean,
     val username: String,
     val password: String,
+    val reservedPorts: Set<Int> = emptySet(),
 )
 
 data class RequestEvent(

@@ -1,3 +1,4 @@
+
 在 Android 手机上把指定文件夹通过 WebDAV 和 SMB 共享给同一局域网内的 Windows / 手机 / 浏览器 / 播放器访问。
 
 [中文](#中文) | [English](#english)
@@ -56,7 +57,7 @@ PocketDAV 是一个运行在 Android 上的本地文件共享应用。它把手�
 源码中的默认设置包括：
 
 配置项 默认值
-WebDAV 端口 8080
+WebDAV 端口 8080（若被占用，自动顺延选择可用端口；实际端口以首页连接地址为准）
 共享根目录 Android 外部存储根目录
 只读模式 false
 要求认证 true
@@ -269,10 +270,10 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
    · Disconnect drives.bat：断开驱动器；
    · Open in browser (play videos).url：浏览器打开手机共享页。
 
-也可以手动连接。WebDAV 示例：
+也可以手动连接。WebDAV 示例中的端口请替换为首页显示的实际端口（默认 8080）：
 
 ```bat
-net use P: \\<手机IP>@8080\DavWWWRoot /user:<用户名>
+net use P: \\<手机IP>@<实际端口>\DavWWWRoot /user:<用户名>
 ```
 
 SMB 非 Root 高端口示例：
@@ -283,10 +284,10 @@ net use S: \\<手机IP>\<共享名> /TCPPORT:4450 /user:<用户名>
 
 Root SMB 生效时，使用标准 445 端口，通常不需要 /TCPPORT。共享名以应用设置和 SmbConfig.DEFAULT_SHARE 为准。
 
-浏览器访问：
+浏览器访问时请使用首页显示的实际 WebDAV 端口（默认 8080；若被占用会自动切换）：
 
 ```text
-http://<手机IP>:8080/
+http://<手机IP>:<实际端口>/
 ```
 
 视频/音频文件可点击进入 ?play 播放页，利用 HTTP Range 流式播放。
@@ -368,7 +369,7 @@ Features
 Defaults
 
 Setting Default
-WebDAV port 8080
+WebDAV port 8080 (automatically falls back to an available port if occupied; use the actual port shown on the home screen)
 Root path Android external storage root
 Read-only false
 Require auth true
@@ -444,10 +445,10 @@ Usage
    · Disconnect drives.bat
    · Open in browser (play videos).url
 
-Manual WebDAV example:
+Manual WebDAV example (replace `<actual-port>` with the port shown on the home screen; default 8080):
 
 ```bat
-net use P: \\<phone-ip>@8080\DavWWWRoot /user:<username>
+net use P: \\<phone-ip>@<actual-port>\DavWWWRoot /user:<username>
 ```
 
 Manual SMB high-port example:
@@ -458,10 +459,10 @@ net use S: \\<phone-ip>\<share-name> /TCPPORT:4450 /user:<username>
 
 When Root SMB is active, use standard TCP/445 and usually omit /TCPPORT. The share name depends on SmbConfig.DEFAULT_SHARE and app settings.
 
-Browser:
+Browser (use the actual WebDAV port shown on the home screen; the default is 8080 and a free fallback is selected automatically if it is occupied):
 
 ```text
-http://<phone-ip>:8080/
+http://<phone-ip>:<actual-port>/
 ```
 
 Media files can be opened via the ?play page and streamed with HTTP Range requests.

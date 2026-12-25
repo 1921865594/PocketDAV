@@ -83,11 +83,18 @@ class DavService : Service() {
                     requireAuth = settings.requireAuth,
                     username = settings.username,
                     password = settings.password,
+                    reservedPorts = if (settings.smbEnabled && !settings.rootSmbEnabled) setOf(settings.smbPort) else emptySet(),
                 )
                 val s = DavServer(config) { ServerState.record(it) }
                 s.start()
                 server = s
-                active = settings
+                if (s.boundPort != settings.port) {
+                    android.util.Log.w(
+                        "PocketDAV-Server",
+                        "WebDAV port ${settings.port} is unavailable; using ${s.boundPort} instead.",
+                    )
+                }
+                active = settings.copy(port = s.boundPort)
                 toolsRoot = root
                 val smbError = startSmb(settings, root) ?: staleRootRuleError.takeUnless { rootSmb != null }
                 acquireLocks()
@@ -97,6 +104,7 @@ class DavService : Service() {
                 ServerState.setInfo {
                     it.copy(
                         status = ServerStatus.RUNNING,
+                        port = s.boundPort,
                         addresses = addresses,
                         startedAt = System.currentTimeMillis(),
                         requireAuth = settings.requireAuth,
